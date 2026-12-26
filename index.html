@@ -1,0 +1,990 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel Dissolve Studio</title>
+<style>
+  :root{
+    --bg:#e7e7e3; --panel:#fbfbf8; --ink:#141412; --mut:#83837a;
+    --line:#d9d9d2; --acc:#1b1bf0;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--bg);color:var(--ink)}
+  header{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line);background:var(--panel)}
+  .logo{display:grid;grid-template-columns:repeat(4,8px);grid-template-rows:repeat(4,8px);gap:2px}
+  .logo i{background:var(--ink)}
+  .logo i.o{background:transparent}
+  h1{font-size:12px;letter-spacing:.18em;font-weight:600;margin:0;text-transform:uppercase}
+  header .hint{margin-left:auto;font-size:10px;color:var(--mut);letter-spacing:.06em}
+  main{display:grid;grid-template-columns:296px 1fr;min-height:calc(100vh - 53px)}
+  aside{border-right:1px solid var(--line);background:var(--panel);padding:6px 16px 30px;overflow-y:auto;max-height:calc(100vh - 53px)}
+  .sect{margin-top:16px}
+  .sect>h2{font-size:9px;letter-spacing:.2em;color:var(--mut);font-weight:600;text-transform:uppercase;margin:0 0 8px;padding-top:12px;border-top:1px solid var(--line)}
+  .sect:first-child>h2{border-top:0;padding-top:0}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:7px 0;font-size:11px}
+  .row label{color:var(--ink);white-space:nowrap}
+  .row .val{color:var(--mut);min-width:34px;text-align:right;font-size:10px}
+  input[type=range]{width:118px;accent-color:var(--ink);height:18px}
+  input[type=number],input[type=text],input[type=url],select{
+    font:inherit;font-size:11px;padding:5px 7px;border:1px solid var(--line);background:#fff;color:var(--ink);width:118px}
+  input[type=color]{width:34px;height:22px;border:1px solid var(--line);padding:0;background:#fff}
+  input[type=checkbox]{accent-color:var(--ink)}
+  button{font:inherit;font-size:9px;letter-spacing:.12em;text-transform:uppercase;background:var(--ink);color:#fff;border:1px solid var(--ink);padding:7px 10px;cursor:pointer}
+  button.ghost{background:#fff;color:var(--ink);border-color:var(--line)}
+  button:hover{opacity:.85}
+  .btnrow{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+  .seg{display:flex;border:1px solid var(--line);margin:4px 0 8px}
+  .seg button{flex:1;background:#fff;color:var(--ink);border:0;border-right:1px solid var(--line);padding:8px 4px}
+  .seg button:last-child{border-right:0}
+  .seg button.on{background:var(--ink);color:#fff}
+  .samples{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .samples button{padding:0;border:1px solid var(--line);background:#fff;height:44px;overflow:hidden;position:relative}
+  .samples button img{width:100%;height:100%;object-fit:cover;display:block}
+  .samples button span{position:absolute;left:0;bottom:0;right:0;font-size:8px;background:rgba(255,255,255,.85);padding:2px 3px;text-align:left;letter-spacing:.05em}
+  .checks{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;font-size:11px}
+  .checks label{display:flex;align-items:center;gap:6px}
+  .checks4{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;font-size:10px;text-align:center}
+  .checks4 label{display:flex;flex-direction:column;align-items:center;gap:3px}
+  .panel{display:none}
+  .panel.on{display:block}
+  #stage-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;gap:14px}
+  #stage{max-width:min(100%,1400px);max-height:calc(100vh - 200px);width:auto;height:auto;touch-action:none;
+    box-shadow:0 1px 0 rgba(0,0,0,.05),0 18px 50px rgba(0,0,0,.10);cursor:crosshair}
+  #statusbar{font-size:10px;color:var(--mut);letter-spacing:.06em}
+  .fineprint{font-size:9px;color:var(--mut);line-height:1.5;margin-top:8px}
+  .w2{width:52px!important}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo" aria-hidden="true">
+    <i></i><i class="o"></i><i></i><i class="o"></i>
+    <i class="o"></i><i></i><i class="o"></i><i></i>
+    <i></i><i class="o"></i><i></i><i class="o"></i>
+    <i class="o"></i><i></i><i class="o"></i><i></i>
+  </div>
+  <h1>Pixel Dissolve Studio</h1>
+  <span class="hint">drop an image on the canvas</span>
+</header>
+<main>
+  <aside>
+    <div class="sect">
+      <h2>Looks</h2>
+      <div class="btnrow">
+        <button class="ghost" id="prDev">Edge dissolve</button>
+        <button class="ghost" id="prMine">Minesweeper</button>
+        <button class="ghost" id="prSweep">Blueprint sweep</button>
+        <button class="ghost" id="prSwirl">Swirl field</button>
+      </div>
+    </div>
+
+    <div class="sect">
+      <h2>Image</h2>
+      <div class="samples">
+        <button data-sample="sky" title="Sample: Field"><canvas width="120" height="44"></canvas><span>Field</span></button>
+        <button data-sample="bau" title="Sample: Bauhaus"><canvas width="120" height="44"></canvas><span>Bauhaus</span></button>
+        <button data-sample="blue" title="Sample: Blueprint"><canvas width="120" height="44"></canvas><span>Blueprint</span></button>
+      </div>
+      <div class="btnrow" style="margin-top:8px">
+        <button class="ghost" id="btnUpload">Upload image</button>
+        <input type="file" id="imgFile" accept="image/*" hidden>
+      </div>
+      <div class="row"><input type="url" id="imgURL" placeholder="https://… image URL" style="flex:1;width:auto"><button class="ghost" id="btnURL">Load</button></div>
+    </div>
+
+    <div class="sect">
+      <h2>Canvas</h2>
+      <div class="row"><label>Size</label>
+        <span><input type="number" id="inW" class="w2" value="1200" min="64" max="4096"> ×
+        <input type="number" id="inH" class="w2" value="800" min="64" max="4096"></span>
+      </div>
+      <div class="row"><label>Image fit</label>
+        <select id="fitSel"><option value="cover">cover</option><option value="contain">contain</option></select>
+      </div>
+    </div>
+
+    <div class="sect">
+      <h2>Pixels</h2>
+      <div class="row"><label>Pixel size</label><input type="range" id="pxSize" min="4" max="96" value="24"><span class="val" id="pxSizeV">24</span></div>
+      <div class="row"><label>Gap</label><input type="range" id="gap" min="0" max="0.5" step="0.02" value="0"><span class="val" id="gapV">0</span></div>
+      <div class="row"><label>Seed</label><input type="number" id="seedIn" class="w2" value="7" min="0" max="99999"><button class="ghost" id="seedDice" style="padding:5px 8px">⚄</button></div>
+      <div class="row"><label>Background</label><input type="color" id="bgColor" value="#f2f2ee"></div>
+    </div>
+
+    <div class="sect">
+      <h2>Mode</h2>
+      <div class="seg" id="modeSeg">
+        <button data-mode="edges" class="on">Edge</button>
+        <button data-mode="reveal">Reveal</button>
+        <button data-mode="hover">Hover</button>
+        <button data-mode="swirl">Swirl</button>
+      </div>
+
+      <div class="panel on" id="panel-edges">
+        <div class="checks4">
+          <label><input type="checkbox" id="eTop" checked>top</label>
+          <label><input type="checkbox" id="eRight" checked>right</label>
+          <label><input type="checkbox" id="eBottom" checked>bottom</label>
+          <label><input type="checkbox" id="eLeft">left</label>
+        </div>
+        <div class="row"><label>Fade depth</label><input type="range" id="fadeDepth" min="0.05" max="0.9" step="0.01" value="0.32"><span class="val" id="fadeDepthV">32%</span></div>
+        <div class="row"><label>Falloff curve</label><input type="range" id="curve" min="0.3" max="3" step="0.05" value="1.1"><span class="val" id="curveV">1.10</span></div>
+      </div>
+
+      <div class="panel" id="panel-reveal">
+        <div class="row"><label>Direction</label>
+          <select id="dirSel">
+            <option value="random">random</option><option value="ltr">left → right</option>
+            <option value="rtl">right → left</option><option value="ttb">top → bottom</option>
+            <option value="btt">bottom → top</option><option value="center">center out</option>
+          </select>
+        </div>
+        <div class="row"><label>Edge softness</label><input type="range" id="soft" min="0" max="1" step="0.05" value="0.45"><span class="val" id="softV">45%</span></div>
+        <div class="row"><label>Duration ms</label><input type="number" id="durIn" class="w2" value="1400" min="100" max="20000" step="100"></div>
+        <div class="row"><label>Easing</label>
+          <select id="easeSel"><option>linear</option><option>easeIn</option><option selected>easeInOut</option><option>easeOut</option><option>stepped</option></select>
+        </div>
+        <div class="row"><label>Loop</label>
+          <select id="loopSel"><option value="none">once</option><option value="loop">loop</option><option value="pingpong">ping-pong</option></select>
+        </div>
+        <div class="row"><label>Trigger</label>
+          <select id="trigSel"><option value="load">on load</option><option value="scroll">on scroll into view</option></select>
+        </div>
+        <div class="btnrow"><button id="btnReplay">Replay</button></div>
+      </div>
+
+      <div class="panel" id="panel-hover">
+        <div class="row"><label>Style</label>
+          <select id="hovSel"><option value="reveal">hover reveals</option><option value="erase">hover erases</option></select>
+        </div>
+        <div class="row"><label>Brush radius</label><input type="range" id="brush" min="20" max="500" value="150"><span class="val" id="brushV">150</span></div>
+        <div class="row"><label>Ragged edge</label><input type="range" id="ragged" min="0" max="1" step="0.05" value="0.6"><span class="val" id="raggedV">60%</span></div>
+        <div class="row"><label>Recovery</label>
+          <select id="recoverSel"><option value="0">permanent</option><option value="400">fast fade</option><option value="1500">slow fade</option></select>
+        </div>
+        <div class="checks" style="margin-top:6px">
+          <label><input type="checkbox" id="numChk"> minesweeper numbers</label>
+        </div>
+        <div class="btnrow"><button class="ghost" id="btnResetHov">Reset field</button></div>
+      </div>
+
+      <div class="panel" id="panel-swirl">
+        <div class="row"><label>Layout</label>
+          <select id="layoutSel">
+            <option value="rings">dot rings (spiral arms)</option>
+            <option value="grid">swirled grid</option>
+          </select>
+        </div>
+        <div class="row"><label>Dot spacing</label><input type="range" id="spSpace" min="4" max="48" value="9"><span class="val" id="spSpaceV">9</span></div>
+        <div class="row"><label>Swirl turns</label><input type="range" id="spSwirl" min="-6" max="6" step="0.1" value="3"><span class="val" id="spSwirlV">3.0</span></div>
+        <div class="row"><label>Swirl radius</label><input type="range" id="spRad" min="0.3" max="1.6" step="0.05" value="1.05"><span class="val" id="spRadV">1.05</span></div>
+        <div class="row"><label>Twist falloff</label><input type="range" id="spFall" min="0.4" max="4" step="0.1" value="1.6"><span class="val" id="spFallV">1.6</span></div>
+        <div class="row"><label>Center hole</label><input type="range" id="spHole" min="0" max="0.8" step="0.02" value="0.28"><span class="val" id="spHoleV">28%</span></div>
+        <div class="row"><label>Density</label><input type="range" id="spDens" min="0.05" max="1" step="0.01" value="0.6"><span class="val" id="spDensV">60%</span></div>
+        <div class="row"><label>Density source</label>
+          <select id="densMode">
+            <option value="radial">clumped noise</option>
+            <option value="uniform">uniform speckle</option>
+            <option value="image">image luminance</option>
+          </select>
+        </div>
+        <div class="row"><label>Noise scale</label><input type="range" id="noiseScale" min="15" max="240" value="60"><span class="val" id="noiseScaleV">60</span></div>
+        <div class="checks" style="margin-top:4px">
+          <label><input type="checkbox" id="imgInvert"> invert image map</label>
+        </div>
+        <div class="row"><label>Spin rad/s</label><input type="range" id="spSpin" min="-1" max="1" step="0.02" value="0.15"><span class="val" id="spSpinV">0.15</span></div>
+        <div class="row"><label>Dot color</label><input type="color" id="dotColor" value="#19d7e0"></div>
+        <div class="row"><label>Dot shape</label>
+          <select id="dotShape"><option value="square">square</option><option value="circle">circle</option></select>
+        </div>
+        <p class="fineprint">“Pixel size” above doubles as dot size. Density source <i>image luminance</i> turns any uploaded image into a halftone swirl.</p>
+      </div>
+    </div>
+
+    <div class="sect">
+      <h2>Export</h2>
+      <div class="btnrow">
+        <button id="btnPNG">Download PNG</button>
+        <button class="ghost" id="btnCopy">Copy embed code</button>
+        <button class="ghost" id="btnHTML">Download HTML</button>
+      </div>
+      <div class="checks" style="margin-top:4px">
+        <label><input type="checkbox" id="embedChk" checked> embed image in export</label>
+      </div>
+      <p class="fineprint">PNG = current frame. HTML/snippet = self-contained page with the same engine; image is inlined as data-URL when “embed” is on, otherwise it references <i>your-image.jpg</i>.</p>
+    </div>
+  </aside>
+
+  <section id="stage-wrap">
+    <canvas id="stage" width="1200" height="800"></canvas>
+    <div id="statusbar">ready</div>
+  </section>
+</main>
+
+<script id="pd-engine">
+(function (global) {
+  'use strict';
+
+  var EASINGS = {
+    linear:   function (t) { return t; },
+    easeIn:   function (t) { return t * t * t; },
+    easeOut:  function (t) { var u = 1 - t; return 1 - u * u * u; },
+    easeInOut:function (t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; },
+    stepped:  function (t) { return Math.floor(t * 10) / 10; }
+  };
+
+  function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+
+  function hashCell(x, y, s) {
+    var h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 1442695041)) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+
+  function vnoise(x, y, s) {
+    var xi = Math.floor(x), yi = Math.floor(y);
+    var xf = x - xi, yf = y - yi;
+    var u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+    var a = hashCell(xi, yi, s), b = hashCell(xi + 1, yi, s);
+    var c = hashCell(xi, yi + 1, s), d = hashCell(xi + 1, yi + 1, s);
+    var n = a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+    return clamp01((n - 0.15) / 0.7);
+  }
+
+  var NUM_COLORS = ['#2547d0', '#1a7a34', '#d02a2a', '#1e2a78', '#7a1d1d', '#0f766e', '#111111', '#6b7280'];
+
+  function PixelDissolve(canvas, opts) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.mask = document.createElement('canvas');
+    this.mctx = this.mask.getContext('2d');
+    this.tile = document.createElement('canvas');
+    this.o = {
+      width: 1200, height: 800, pixelSize: 24, gap: 0,
+      background: '#f2f2ee', seed: 7, fit: 'cover',
+      mode: 'edges',
+      edgeTop: true, edgeRight: true, edgeBottom: true, edgeLeft: false,
+      fadeDepth: 0.32, curve: 1.1,
+      direction: 'random', softness: 0.45, duration: 1400,
+      easing: 'easeInOut', loop: 'none', trigger: 'load',
+      hoverMode: 'reveal', brushRadius: 150, ragged: 0.6,
+      recover: 0, numbers: false,
+      spacing: 9, swirl: 3, swirlRadius: 1.05, swirlPow: 1.6,
+      hole: 0.28, density: 0.6, densityMode: 'radial', imgInvert: false,
+      noiseScale: 60, spin: 0.15, dotColor: '#19d7e0', dotShape: 'square',
+      layout: 'rings'
+    };
+    if (opts) for (var k in opts) this.o[k] = opts[k];
+    this.img = null;
+    this.progress = 0;
+    this._rot = 0;
+    this._rotT0 = 0;
+    this._lum = null;
+    this._lumKey = '';
+    this._raf = 0;
+    this._t0 = 0;
+    this._last = 0;
+    this._playing = false;
+    this._armed = false;
+    this._pointer = { x: 0, y: 0, inside: false };
+    this._thr = null;
+    this._thrKey = '';
+    this._dr = null;
+    this._pattern = null;
+    this._patKey = '';
+    this._tick = this._tick.bind(this);
+    this._onMove = this._onMove.bind(this);
+    this._onLeave = this._onLeave.bind(this);
+    this.resize(this.o.width, this.o.height);
+    canvas.addEventListener('pointermove', this._onMove);
+    canvas.addEventListener('pointerdown', this._onMove);
+    canvas.addEventListener('pointerleave', this._onLeave);
+  }
+
+  PixelDissolve.prototype.resize = function (w, h) {
+    this.canvas.width = w; this.canvas.height = h;
+    this.mask.width = w; this.mask.height = h;
+    this.o.width = w; this.o.height = h;
+    this._grid();
+    this._layout();
+    this.refresh();
+  };
+
+  PixelDissolve.prototype._grid = function () {
+    var o = this.o;
+    o.pixelSize = Math.max(2, o.pixelSize | 0);
+    this.cols = Math.ceil(o.width / o.pixelSize);
+    this.rows = Math.ceil(o.height / o.pixelSize);
+    var n = this.cols * this.rows, base = this._base();
+    this.vals = new Float32Array(n);
+    for (var i = 0; i < n; i++) this.vals[i] = base;
+    this.vis = new Uint8Array(n);
+    this._thr = null;
+    this._pattern = null;
+  };
+
+  PixelDissolve.prototype._base = function () {
+    return this.o.hoverMode === 'erase' ? 1 : 0;
+  };
+
+  PixelDissolve.prototype._layout = function () {
+    var o = this.o, W = o.width, H = o.height;
+    if (!this.img) { this._dr = { x: 0, y: 0, w: W, h: H }; return; }
+    var iw = this.img.naturalWidth || this.img.width;
+    var ih = this.img.naturalHeight || this.img.height;
+    var s = o.fit === 'contain' ? Math.min(W / iw, H / ih) : Math.max(W / iw, H / ih);
+    var w = iw * s, h = ih * s;
+    this._dr = { x: (W - w) / 2, y: (H - h) / 2, w: w, h: h };
+  };
+
+  PixelDissolve.prototype.loadImage = function (src) {
+    var self = this;
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = function () {
+        self.img = img;
+        self._imgSrc = src;
+        self._lumKey = '';
+        self._layout();
+        self.resetField();
+        self._arm();
+        self.refresh();
+        resolve(img);
+      };
+      img.onerror = reject;
+      img.src = src;
+    });
+  };
+
+  PixelDissolve.prototype.setOptions = function (patch) {
+    var o = this.o, regrid = false, relayout = false;
+    for (var k in patch) {
+      if (o[k] !== patch[k]) {
+        if (k === 'pixelSize' || k === 'gap') regrid = true;
+        if (k === 'fit') relayout = true;
+        if (k === 'hoverMode') regrid = true;
+        o[k] = patch[k];
+      }
+    }
+    if (patch.width || patch.height) { this.resize(o.width, o.height); return; }
+    if (regrid) this._grid();
+    if (relayout || regrid) this._layout();
+    this.refresh();
+  };
+
+  PixelDissolve.prototype.resetField = function () {
+    var base = this._base();
+    for (var i = 0; i < this.vals.length; i++) this.vals[i] = base;
+  };
+
+  PixelDissolve.prototype._arm = function () {
+    var o = this.o, self = this;
+    if (o.mode === 'reveal') {
+      if (o.trigger === 'scroll' && 'IntersectionObserver' in window && !this._armed) {
+        this._armed = true;
+        new IntersectionObserver(function (entries, obs) {
+          entries.forEach(function (en) {
+            if (en.intersectionRatio > 0.35) { self.play(); obs.disconnect(); }
+          });
+        }, { threshold: [0.35] }).observe(this.canvas);
+      } else if (o.trigger === 'load') {
+        this.play();
+      }
+    }
+  };
+
+  PixelDissolve.prototype.play = function () {
+    this.progress = 0;
+    this._t0 = performance.now();
+    this._last = 0;
+    this._playing = true;
+    this._ensureLoop();
+  };
+
+  PixelDissolve.prototype._ensureLoop = function () {
+    if (!this._raf) this._raf = requestAnimationFrame(this._tick);
+  };
+
+  PixelDissolve.prototype.refresh = function () {
+    var o = this.o;
+    if (o.mode === 'swirl') {
+      if (o.spin !== 0) { this._ensureLoop(); return; }
+      this.render();
+      return;
+    }
+    if (o.mode === 'reveal' && this._playing) { this._ensureLoop(); return; }
+    if (o.mode === 'hover') { this._ensureLoop(); return; }
+    this.computeVis();
+    this.render();
+  };
+
+  PixelDissolve.prototype._onMove = function (e) {
+    var r = this.canvas.getBoundingClientRect();
+    this._pointer.x = (e.clientX - r.left) * (this.canvas.width / r.width);
+    this._pointer.y = (e.clientY - r.top) * (this.canvas.height / r.height);
+    this._pointer.inside = true;
+    if (this.o.mode === 'hover') { this._applyBrush(); this._ensureLoop(); }
+  };
+
+  PixelDissolve.prototype._onLeave = function () {
+    this._pointer.inside = false;
+  };
+
+  PixelDissolve.prototype._applyBrush = function () {
+    var o = this.o, ps = o.pixelSize, R = o.brushRadius;
+    var px = this._pointer.x, py = this._pointer.y;
+    var c0 = Math.max(0, Math.floor((px - R) / ps)), c1 = Math.min(this.cols - 1, Math.floor((px + R) / ps));
+    var r0 = Math.max(0, Math.floor((py - R) / ps)), r1 = Math.min(this.rows - 1, Math.floor((py + R) / ps));
+    for (var y = r0; y <= r1; y++) for (var x = c0; x <= c1; x++) {
+      var dx = x * ps + ps / 2 - px, dy = y * ps + ps / 2 - py;
+      var d = Math.sqrt(dx * dx + dy * dy);
+      if (d < R) {
+        var t = 1 - d / R; t = t * t * (3 - 2 * t);
+        var i = y * this.cols + x;
+        if (o.hoverMode === 'reveal') { if (t > this.vals[i]) this.vals[i] = t; }
+        else { var e = 1 - t; if (e < this.vals[i]) this.vals[i] = e; }
+      }
+    }
+  };
+
+  PixelDissolve.prototype._needsFrame = function () {
+    var o = this.o;
+    if (o.mode === 'swirl' && o.spin !== 0) return true;
+    if (o.mode === 'reveal' && this._playing) return true;
+    if (o.mode === 'hover') {
+      if (this._pointer.inside) return true;
+      if (o.recover > 0) {
+        var base = this._base();
+        for (var i = 0; i < this.vals.length; i++)
+          if (Math.abs(this.vals[i] - base) > 0.002) return true;
+      }
+    }
+    return false;
+  };
+
+  PixelDissolve.prototype._tick = function (now) {
+    this._raf = 0;
+    var o = this.o, dt = this._last ? now - this._last : 16;
+    this._last = now;
+
+    if (o.mode === 'reveal' && this._playing) {
+      var t = (now - this._t0) / o.duration;
+      if (o.loop === 'none') {
+        this.progress = Math.min(t, 1);
+        if (t >= 1) this._playing = false;
+      } else if (o.loop === 'loop') {
+        this.progress = t % 1;
+      } else {
+        var c = Math.floor(t), f = t - c;
+        this.progress = c % 2 ? 1 - f : f;
+      }
+      this.progress = EASINGS[o.easing] ? EASINGS[o.easing](clamp01(this.progress)) : this.progress;
+    }
+
+    if (o.mode === 'hover') {
+      if (o.recover > 0) {
+        var base = this._base(), step = dt / o.recover;
+        for (var i = 0; i < this.vals.length; i++) {
+          var d = base - this.vals[i];
+          this.vals[i] += Math.abs(d) < step ? d : (d > 0 ? step : -step);
+        }
+      }
+    }
+
+    if (o.mode === 'swirl') {
+      if (!this._rotT0) this._rotT0 = now;
+      this._rot = (now - this._rotT0) / 1000 * o.spin;
+      this.render();
+    } else {
+      this.computeVis();
+      this.render();
+    }
+    if (this._needsFrame()) this._raf = requestAnimationFrame(this._tick);
+    else this._last = 0;
+  };
+
+  PixelDissolve.prototype._ensureThr = function () {
+    var o = this.o, key = [o.direction, o.softness, o.seed, this.cols, this.rows].join('|');
+    if (this._thrKey === key && this._thr) return;
+    this._thrKey = key;
+    var cols = this.cols, rows = this.rows, thr = new Float32Array(cols * rows);
+    var cx = (cols - 1) / 2, cy = (rows - 1) / 2;
+    var maxD = Math.sqrt(cx * cx + cy * cy) || 1;
+    for (var y = 0; y < rows; y++) for (var x = 0; x < cols; x++) {
+      var h = hashCell(x, y, o.seed), f;
+      switch (o.direction) {
+        case 'ltr': f = x / (cols - 1 || 1); break;
+        case 'rtl': f = 1 - x / (cols - 1 || 1); break;
+        case 'ttb': f = y / (rows - 1 || 1); break;
+        case 'btt': f = 1 - y / (rows - 1 || 1); break;
+        case 'center':
+          var dx = x - cx, dy = y - cy;
+          f = Math.sqrt(dx * dx + dy * dy) / maxD; break;
+        default: f = h;
+      }
+      thr[y * cols + x] = o.direction === 'random' ? h : clamp01((1 - o.softness) * f + o.softness * h);
+    }
+    this._thr = thr;
+  };
+
+  PixelDissolve.prototype.computeVis = function () {
+    var o = this.o, cols = this.cols, rows = this.rows, vis = this.vis, x, y, i;
+    if (o.mode === 'swirl') return;
+    if (o.mode === 'edges') {
+      var dT = o.edgeTop ? Math.max(1, Math.round(rows * o.fadeDepth)) : -1;
+      var dB = o.edgeBottom ? Math.max(1, Math.round(rows * o.fadeDepth)) : -1;
+      var dL = o.edgeLeft ? Math.max(1, Math.round(cols * o.fadeDepth)) : -1;
+      var dR = o.edgeRight ? Math.max(1, Math.round(cols * o.fadeDepth)) : -1;
+      for (y = 0; y < rows; y++) for (x = 0; x < cols; x++) {
+        var p = 1, d;
+        if (dT >= 0) p = Math.min(p, clamp01(y / dT));
+        if (dB >= 0) p = Math.min(p, clamp01((rows - 1 - y) / dB));
+        if (dL >= 0) p = Math.min(p, clamp01(x / dL));
+        if (dR >= 0) p = Math.min(p, clamp01((cols - 1 - x) / dR));
+        p = Math.pow(p, o.curve);
+        vis[y * cols + x] = hashCell(x, y, o.seed) < p ? 1 : 0;
+      }
+    } else if (o.mode === 'reveal') {
+      this._ensureThr();
+      var pr = this.progress;
+      for (i = 0; i < vis.length; i++) vis[i] = this._thr[i] <= pr ? 1 : 0;
+    } else {
+      var rag = o.ragged, vals = this.vals;
+      for (y = 0; y < rows; y++) for (x = 0; x < cols; x++) {
+        i = y * cols + x;
+        var th = (1 - rag) * 0.5 + rag * (0.05 + 0.9 * hashCell(x, y, o.seed));
+        vis[i] = vals[i] > th ? 1 : 0;
+      }
+    }
+  };
+
+  PixelDissolve.prototype._getPattern = function () {
+    var o = this.o, ps = o.pixelSize;
+    var key = ps + '|' + o.gap;
+    if (this._patKey === key && this._pattern) return this._pattern;
+    var g = Math.round(ps * o.gap);
+    this.tile.width = ps; this.tile.height = ps;
+    var tc = this.tile.getContext('2d');
+    tc.clearRect(0, 0, ps, ps);
+    tc.fillStyle = '#000';
+    tc.fillRect(g >> 1, g >> 1, ps - g, ps - g);
+    this._pattern = this.mctx.createPattern(this.tile, 'repeat');
+    this._patKey = key;
+    return this._pattern;
+  };
+
+  PixelDissolve.prototype.render = function () {
+    var o = this.o, ctx = this.ctx, m = this.mctx;
+    var W = o.width, H = o.height, ps = o.pixelSize;
+    if (o.mode === 'swirl') { this._renderSwirl(); return; }
+    m.globalCompositeOperation = 'source-over';
+    m.clearRect(0, 0, W, H);
+    m.fillStyle = this._getPattern();
+    m.fillRect(0, 0, W, H);
+    m.globalCompositeOperation = 'destination-out';
+    for (var y = 0; y < this.rows; y++) for (var x = 0; x < this.cols; x++) {
+      if (!this.vis[y * this.cols + x]) m.fillRect(x * ps, y * ps, ps, ps);
+    }
+    m.globalCompositeOperation = 'source-in';
+    if (this.img) m.drawImage(this.img, this._dr.x, this._dr.y, this._dr.w, this._dr.h);
+    else {
+      var grd = m.createLinearGradient(0, 0, W, H);
+      grd.addColorStop(0, '#c9c9c2'); grd.addColorStop(1, '#9a9a90');
+      m.fillStyle = grd; m.fillRect(0, 0, W, H);
+    }
+    ctx.fillStyle = o.background;
+    ctx.fillRect(0, 0, W, H);
+    ctx.drawImage(this.mask, 0, 0);
+    if (o.numbers && o.mode === 'hover') this._drawNumbers();
+  };
+
+  PixelDissolve.prototype._ensureLum = function (gw, gh) {
+    var o = this.o;
+    var key = gw + 'x' + gh + '|' + o.fit + '|' + o.width + 'x' + o.height + '|' + (this._imgSrc || 'none');
+    if (this._lumKey === key && this._lum) return;
+    this._lumKey = key;
+    var c = document.createElement('canvas');
+    c.width = gw; c.height = gh;
+    var x = c.getContext('2d'), lum = new Float32Array(gw * gh);
+    if (this.img) {
+      x.drawImage(this.img, this._dr.x * gw / o.width, this._dr.y * gh / o.height,
+        this._dr.w * gw / o.width, this._dr.h * gh / o.height);
+      var d = x.getImageData(0, 0, gw, gh).data;
+      for (var i = 0; i < lum.length; i++)
+        lum[i] = (d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114) / 255;
+    }
+    this._lum = lum;
+  };
+
+  PixelDissolve.prototype._renderSwirl = function () {
+    var o = this.o, ctx = this.ctx, W = o.width, H = o.height;
+    var s = Math.max(3, o.spacing), ps = Math.max(1, o.pixelSize);
+    ctx.fillStyle = o.background;
+    ctx.fillRect(0, 0, W, H);
+    var cx = W / 2, cy = H / 2, R = Math.sqrt(cx * cx + cy * cy);
+    var gw = Math.ceil(W / s), gh = Math.ceil(H / s);
+    if (o.densityMode === 'image') this._ensureLum(gw, gh);
+    var rot = this._rot || 0, circle = o.dotShape === 'circle';
+    ctx.fillStyle = o.dotColor;
+    var self = this;
+
+    function density(px, py, rn) {
+      var rf = clamp01((rn - o.hole) / Math.max(0.01, 1 - o.hole)) * o.density, t;
+      if (o.densityMode === 'image') {
+        var lx = Math.min(gw - 1, Math.max(0, Math.floor(px / s)));
+        var ly = Math.min(gh - 1, Math.max(0, Math.floor(py / s)));
+        var l = self._lum[ly * gw + lx];
+        if (o.imgInvert) l = 1 - l;
+        t = clamp01(rf * (l * 2.2 + 0.1));
+      } else if (o.densityMode === 'uniform') {
+        t = rf;
+      } else {
+        t = clamp01(rf * (0.25 + 1.6 * vnoise(px / o.noiseScale, py / o.noiseScale, o.seed)));
+      }
+      return t;
+    }
+
+    function dot(px, py) {
+      if (circle) { ctx.beginPath(); ctx.arc(px, py, ps / 2, 0, 6.2832); ctx.fill(); }
+      else ctx.fillRect(px - ps / 2, py - ps / 2, ps, ps);
+    }
+
+    if (o.layout === 'rings') {
+      var r0 = o.hole * R;
+      var rings = Math.ceil((R - r0) / s);
+      for (var i = 0; i < rings; i++) {
+        var ri = r0 + i * s + s * 0.5, rn = ri / R;
+        var k = Math.max(6, Math.round(6.2832 * ri / s));
+        var ph = o.swirl * 6.2832 * Math.pow(rn, o.swirlPow) + rot;
+        for (var j = 0; j < k; j++) {
+          var a = ph + 6.2832 * j / k;
+          var px = cx + ri * Math.cos(a), py = cy + ri * Math.sin(a);
+          if (px < -ps || py < -ps || px > W + ps || py > H + ps) continue;
+          if (hashCell(i, j, o.seed + 977) >= density(px, py, rn)) continue;
+          dot(px, py);
+        }
+      }
+    } else {
+      for (var y = 0; y < gh; y++) for (var x = 0; x < gw; x++) {
+        var dx = x * s + s / 2 - cx, dy = y * s + s / 2 - cy;
+        var rn = Math.sqrt(dx * dx + dy * dy) / R;
+        if (hashCell(x, y, o.seed + 977) >= density(x * s + s / 2, y * s + s / 2, rn)) continue;
+        var tw = o.swirl * Math.PI * 2 * Math.pow(clamp01(1 - rn / Math.max(0.05, o.swirlRadius)), o.swirlPow) + rot;
+        var ca = Math.cos(tw), sa = Math.sin(tw);
+        dot(dx * ca - dy * sa + cx, dx * sa + dy * ca + cy);
+      }
+    }
+  };
+
+  PixelDissolve.prototype._drawNumbers = function () {
+    var o = this.o, ctx = this.ctx, ps = o.pixelSize;
+    if (ps < 12) return;
+    var cols = this.cols, rows = this.rows, vis = this.vis;
+    var clearedIsVisible = o.hoverMode !== 'erase';
+    ctx.font = 'bold ' + Math.round(ps * 0.52) + 'px ui-monospace, Menlo, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (var y = 0; y < rows; y++) for (var x = 0; x < cols; x++) {
+      if (!!vis[y * cols + x] !== clearedIsVisible) continue;
+      var n = 0;
+      for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        var nx = x + dx, ny = y + dy;
+        if (nx >= 0 && nx < cols && ny >= 0 && ny < rows && !!vis[ny * cols + nx] !== clearedIsVisible) n++;
+      }
+      if (n > 0) {
+        ctx.fillStyle = NUM_COLORS[n - 1];
+        ctx.fillText(String(n), x * ps + ps / 2, y * ps + ps / 2 + 1);
+      }
+    }
+  };
+
+  PixelDissolve.prototype.destroy = function () {
+    if (this._raf) cancelAnimationFrame(this._raf);
+    this.canvas.removeEventListener('pointermove', this._onMove);
+    this.canvas.removeEventListener('pointerdown', this._onMove);
+    this.canvas.removeEventListener('pointerleave', this._onLeave);
+  };
+
+  global.PixelDissolve = PixelDissolve;
+})(window);
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var canvas = $('stage'), status = $('statusbar');
+  var pd = new PixelDissolve(canvas, {});
+  window.__pd = pd;
+  var currentName = 'Field (sample)';
+
+  /* ---------- sample images (procedural, 1200x800) ---------- */
+  function makeSample(kind, w, h) {
+    w = w || 1200; h = h || 800;
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    var x = c.getContext('2d'), k = w / 1200, ky = h / 800;
+    function S(v) { return v * k; }
+    if (kind === 'sky') {
+      var g = x.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, '#aed6f2'); g.addColorStop(0.65, '#e8f4fb'); g.addColorStop(1, '#f4fafd');
+      x.fillStyle = g; x.fillRect(0, 0, w, h);
+      var sun = x.createRadialGradient(S(880), 140 * ky, 10, S(880), 140 * ky, S(240));
+      sun.addColorStop(0, 'rgba(255,246,214,0.95)'); sun.addColorStop(1, 'rgba(255,246,214,0)');
+      x.fillStyle = sun; x.fillRect(0, 0, w, h);
+      x.fillStyle = '#8fb36b';
+      x.beginPath(); x.moveTo(0, h * 0.78);
+      x.bezierCurveTo(w * 0.3, h * 0.68, w * 0.6, h * 0.84, w, h * 0.72);
+      x.lineTo(w, h); x.lineTo(0, h); x.fill();
+      x.fillStyle = '#6f9a52';
+      x.beginPath(); x.moveTo(0, h * 0.9);
+      x.bezierCurveTo(w * 0.4, h * 0.8, w * 0.7, h * 0.95, w, h * 0.86);
+      x.lineTo(w, h); x.lineTo(0, h); x.fill();
+      var people = [[0.12, 0.66, 1, '#31456b', 1], [0.30, 0.60, 1.06, '#e8e3da', -1], [0.52, 0.63, 1, '#c9675a', 1], [0.72, 0.58, 1.1, '#37503a', -1], [0.90, 0.64, 0.95, '#d9a441', 1]];
+      people.forEach(function (p) { runner(x, p[0] * w, p[1] * h, S(1.05) * p[2], p[3], p[4]); });
+    } else if (kind === 'bau') {
+      x.fillStyle = '#6d4fe0'; x.fillRect(0, 0, w, h);
+      x.fillStyle = '#efe9dc';
+      x.beginPath(); x.arc(w * 0.62, h * 0.44, S(300), 0, 7); x.fill();
+      x.strokeStyle = '#141412'; x.lineWidth = S(10);
+      x.beginPath(); x.arc(w * 0.62, h * 0.44, S(330), 0, 7); x.stroke();
+      x.fillStyle = '#141412';
+      for (var i = 0; i < 8; i++) x.fillRect(S(60 + i * 66), S(90), S(30), S(30));
+      x.save(); x.translate(w * 0.18, h * 0.75); x.rotate(-0.5);
+      x.fillStyle = '#efe9dc'; x.fillRect(-S(60), -S(30), S(420), S(60)); x.restore();
+      x.fillStyle = 'rgba(20,20,18,0.85)';
+      for (var yy = 0; yy < 5; yy++) for (var xx = 0; xx < 9; xx++)
+        if ((xx + yy) % 3 === 0) { x.beginPath(); x.arc(S(120 + xx * 46), S(430 + yy * 46), S(9), 0, 7); x.fill(); }
+      x.fillStyle = '#efe9dc';
+      x.font = '600 ' + Math.round(S(64)) + 'px ui-monospace, monospace';
+      x.fillText('OBJECT / 04', S(760), S(720));
+    } else {
+      x.fillStyle = '#1b1bf0'; x.fillRect(0, 0, w, h);
+      x.fillStyle = '#f2f2ee';
+      x.font = '800 ' + Math.round(S(150)) + 'px Arial, sans-serif';
+      x.fillText('TASK AND', S(80), S(560));
+      x.fillText('RESULT', S(80), S(700));
+      x.strokeStyle = '#f2f2ee'; x.lineWidth = S(4);
+      for (var i2 = 0; i2 < 3; i2++) {
+        var cxx = S(140 + i2 * 480), cyy = S(120);
+        x.beginPath(); x.moveTo(cxx - S(18), cyy); x.lineTo(cxx + S(18), cyy);
+        x.moveTo(cxx, cyy - S(18)); x.lineTo(cxx, cyy + S(18)); x.stroke();
+      }
+      x.fillStyle = '#9fa2ff';
+      x.font = Math.round(S(20)) + 'px ui-monospace, monospace';
+      x.fillText('[ 03 ]  BRANDING — LANDING PAGE — 2024', S(80), S(180));
+      x.fillText('the site looks modern and unique', S(620), S(640));
+    }
+    return c;
+  }
+
+  function runner(x, px, py, s, color, flip) {
+    x.save(); x.translate(px, py); x.scale(flip * s, s);
+    x.strokeStyle = color; x.fillStyle = color; x.lineCap = 'round';
+    x.beginPath(); x.arc(6, -52, 9, 0, 7); x.fill();
+    x.lineWidth = 13; x.beginPath(); x.moveTo(0, -42); x.lineTo(-6, -12); x.stroke();
+    x.lineWidth = 7;
+    x.beginPath(); x.moveTo(-6, -12); x.lineTo(-20, 6); x.lineTo(-16, 26); x.stroke();
+    x.beginPath(); x.moveTo(-6, -12); x.lineTo(10, 2); x.lineTo(24, 16); x.stroke();
+    x.lineWidth = 6;
+    x.beginPath(); x.moveTo(0, -38); x.lineTo(18, -26); x.stroke();
+    x.beginPath(); x.moveTo(0, -38); x.lineTo(-16, -22); x.stroke();
+    x.restore();
+  }
+
+  function sampleURL(kind) { return makeSample(kind).toDataURL('image/png'); }
+
+  // thumbnails
+  document.querySelectorAll('.samples button').forEach(function (b) {
+    var cv = b.querySelector('canvas');
+    cv.getContext('2d').drawImage(makeSample(b.dataset.sample, 120, 44), 0, 0);
+  });
+
+  function setStatus(t) { status.textContent = t; }
+
+  function loadSrc(src, name) {
+    pd.loadImage(src).then(function () {
+      currentName = name;
+      setStatus(name + ' — ' + pd.o.width + '×' + pd.o.height + ' · mode: ' + pd.o.mode);
+    }).catch(function () { setStatus('could not load image (CORS?)'); });
+  }
+
+  loadSrc(sampleURL('sky'), 'Field (sample)');
+
+  document.querySelectorAll('.samples button').forEach(function (b) {
+    b.addEventListener('click', function () { loadSrc(sampleURL(b.dataset.sample), b.title.replace('Sample: ', '') + ' (sample)'); });
+  });
+  $('btnUpload').addEventListener('click', function () { $('imgFile').click(); });
+  $('imgFile').addEventListener('change', function (e) {
+    var f = e.target.files[0]; if (!f) return;
+    var r = new FileReader();
+    r.onload = function () { loadSrc(r.result, f.name); };
+    r.readAsDataURL(f);
+  });
+  $('btnURL').addEventListener('click', function () {
+    var u = $('imgURL').value.trim(); if (u) loadSrc(u, u.split('/').pop().slice(0, 28));
+  });
+  canvas.addEventListener('dragover', function (e) { e.preventDefault(); });
+  canvas.addEventListener('drop', function (e) {
+    e.preventDefault();
+    var f = e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f && f.type.indexOf('image/') === 0) {
+      var r = new FileReader();
+      r.onload = function () { loadSrc(r.result, f.name); };
+      r.readAsDataURL(f);
+    }
+  });
+
+  /* ---------- option wiring ---------- */
+  function push() {
+    pd.setOptions({
+      width: +$('inW').value || 1200, height: +$('inH').value || 800,
+      fit: $('fitSel').value,
+      pixelSize: +$('pxSize').value, gap: +$('gap').value,
+      seed: +$('seedIn').value || 0, background: $('bgColor').value,
+      edgeTop: $('eTop').checked, edgeRight: $('eRight').checked,
+      edgeBottom: $('eBottom').checked, edgeLeft: $('eLeft').checked,
+      fadeDepth: +$('fadeDepth').value, curve: +$('curve').value,
+      direction: $('dirSel').value, softness: +$('soft').value,
+      duration: +$('durIn').value || 1400, easing: $('easeSel').value,
+      loop: $('loopSel').value, trigger: $('trigSel').value,
+      hoverMode: $('hovSel').value, brushRadius: +$('brush').value,
+      ragged: +$('ragged').value, recover: +$('recoverSel').value,
+      numbers: $('numChk').checked,
+      spacing: +$('spSpace').value, swirl: +$('spSwirl').value,
+      swirlRadius: +$('spRad').value, swirlPow: +$('spFall').value,
+      hole: +$('spHole').value, density: +$('spDens').value,
+      densityMode: $('densMode').value, imgInvert: $('imgInvert').checked,
+      noiseScale: +$('noiseScale').value, layout: $('layoutSel').value,
+      spin: +$('spSpin').value, dotColor: $('dotColor').value,
+      dotShape: $('dotShape').value
+    });
+    setStatus(currentName + ' — ' + pd.o.width + '×' + pd.o.height + ' · mode: ' + pd.o.mode);
+  }
+
+  var labels = { pxSize: 'pxSizeV', gap: 'gapV', fadeDepth: 'fadeDepthV', curve: 'curveV', soft: 'softV', brush: 'brushV', ragged: 'raggedV', spSpace: 'spSpaceV', spSwirl: 'spSwirlV', spRad: 'spRadV', spFall: 'spFallV', spHole: 'spHoleV', spDens: 'spDensV', spSpin: 'spSpinV', noiseScale: 'noiseScaleV' };
+  function fmt(id, v) {
+    if (id === 'fadeDepth' || id === 'soft' || id === 'ragged' || id === 'spHole' || id === 'spDens' || id === 'gap') return Math.round(v * 100) + '%';
+    if (id === 'curve' || id === 'spRad' || id === 'spSpin') return (+v).toFixed(2);
+    if (id === 'spSwirl' || id === 'spFall') return (+v).toFixed(1);
+    return v;
+  }
+  Object.keys(labels).forEach(function (id) {
+    $(id).addEventListener('input', function () { $(labels[id]).textContent = fmt(id, this.value); push(); });
+  });
+  ['inW','inH','fitSel','seedIn','bgColor','eTop','eRight','eBottom','eLeft','dirSel','durIn','easeSel','loopSel','trigSel','hovSel','recoverSel','numChk','densMode','imgInvert','dotColor','dotShape','layoutSel']
+    .forEach(function (id) { $(id).addEventListener('input', push); $(id).addEventListener('change', push); });
+
+  $('seedDice').addEventListener('click', function () {
+    $('seedIn').value = Math.floor(Math.random() * 99999); push();
+  });
+  $('btnReplay').addEventListener('click', function () { pd.play(); });
+  $('btnResetHov').addEventListener('click', function () { pd.resetField(); pd.refresh(); });
+
+  document.querySelectorAll('#modeSeg button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('#modeSeg button').forEach(function (x) { x.classList.remove('on'); });
+      b.classList.add('on');
+      document.querySelectorAll('.panel').forEach(function (p) { p.classList.remove('on'); });
+      $('panel-' + b.dataset.mode).classList.add('on');
+      pd.setOptions({ mode: b.dataset.mode });
+      if (b.dataset.mode === 'reveal') { pd._armed = true; pd.play(); }
+      if (b.dataset.mode === 'hover') pd.resetField();
+      pd.refresh();
+      setStatus(currentName + ' — mode: ' + b.dataset.mode);
+    });
+  });
+
+  /* ---------- presets ---------- */
+  function preset(opts, modeBtn) {
+    var map = {
+      edgeTop: 'eTop', edgeRight: 'eRight', edgeBottom: 'eBottom', edgeLeft: 'eLeft',
+      pixelSize: 'pxSize', fadeDepth: 'fadeDepth', curve: 'curve', gap: 'gap',
+      background: 'bgColor', brushRadius: 'brush', ragged: 'ragged', seed: 'seedIn',
+      spacing: 'spSpace', swirl: 'spSwirl', swirlRadius: 'spRad', swirlPow: 'spFall',
+      hole: 'spHole', density: 'spDens', spin: 'spSpin', dotColor: 'dotColor',
+      dotShape: 'dotShape', densityMode: 'densMode', imgInvert: 'imgInvert',
+      noiseScale: 'noiseScale', layout: 'layoutSel'
+    };
+    Object.keys(opts).forEach(function (k) {
+      if (!map[k]) return;
+      var el = $(map[k]);
+      if (el.type === 'checkbox') el.checked = opts[k]; else el.value = opts[k];
+      if (labels[map[k]]) $(labels[map[k]]).textContent = fmt(map[k], opts[k]);
+    });
+    document.querySelector('#modeSeg button[data-mode="' + opts.mode + '"]').click();
+    push();
+  }
+  $('prDev').addEventListener('click', function () {
+    preset({ mode: 'edges', pixelSize: 26, edgeTop: true, edgeRight: true, edgeBottom: true, edgeLeft: true, fadeDepth: 0.3, curve: 1.0, gap: 0, background: '#f2f2ee' });
+  });
+  $('prMine').addEventListener('click', function () {
+    preset({ mode: 'hover', pixelSize: 22, background: '#e4e4de', brushRadius: 170, ragged: 0.7, gap: 0 });
+    $('hovSel').value = 'erase'; $('numChk').checked = true; $('recoverSel').value = '0'; push();
+  });
+  $('prSweep').addEventListener('click', function () {
+    preset({ mode: 'reveal', pixelSize: 20, gap: 0, background: '#f2f2ee' });
+    $('dirSel').value = 'ttb'; $('easeSel').value = 'easeInOut'; $('loopSel').value = 'none'; $('durIn').value = 1600; push();
+  });
+  $('prSwirl').addEventListener('click', function () {
+    preset({ mode: 'swirl', pixelSize: 5, spacing: 9, background: '#1a0710', dotColor: '#19d7e0', swirl: 2.2, swirlRadius: 1.05, swirlPow: 1.2, hole: 0.3, density: 0.75, noiseScale: 110, spin: 0.15, dotShape: 'square', densityMode: 'radial', layout: 'rings' });
+  });
+
+  /* ---------- export ---------- */
+  function engineSource() { return $('pd-engine').textContent; }
+
+  function buildHTML(embed) {
+    var o = pd.o;
+    var settings = {};
+    Object.keys(o).forEach(function (k) { settings[k] = o[k]; });
+    var src = embed && pd._imgSrc ? pd._imgSrc : 'your-image.jpg';
+    return '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Pixel Dissolve</title>\n' +
+      '<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:' + o.background + '}canvas{display:block;max-width:100%;height:auto}</style>\n' +
+      '</head>\n<body>\n<canvas id="pxd"></canvas>\n' +
+      '<script>' + engineSource() + '<\/script>\n' +
+      '<script>\n  var pd = new PixelDissolve(document.getElementById("pxd"), ' + JSON.stringify(settings) + ');\n  pd.loadImage(' + JSON.stringify(src) + ');\n<\/script>\n</body>\n</html>';
+  }
+
+  function download(name, content, type) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([content], { type: type }));
+    a.download = name;
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  }
+
+  $('btnPNG').addEventListener('click', function () {
+    canvas.toBlob(function (b) {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(b);
+      a.download = 'pixel-dissolve-' + pd.o.width + 'x' + pd.o.height + '.png';
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+    });
+  });
+
+  $('btnHTML').addEventListener('click', function () {
+    download('pixel-dissolve.html', buildHTML($('embedChk').checked), 'text/html');
+  });
+
+  $('btnCopy').addEventListener('click', function () {
+    var o = pd.o, settings = {};
+    Object.keys(o).forEach(function (k) { settings[k] = o[k]; });
+    var src = ($('embedChk').checked && pd._imgSrc) ? pd._imgSrc : 'your-image.jpg';
+    var snippet =
+      '<canvas id="pxd"></canvas>\n' +
+      '<script>' + engineSource() + '<\/script>\n' +
+      '<script>\n  var pd = new PixelDissolve(document.getElementById("pxd"), ' + JSON.stringify(settings) + ');\n  pd.loadImage(' + JSON.stringify(src) + '); // set your image URL here\n<\/script>';
+    navigator.clipboard.writeText(snippet).then(function () {
+      $('btnCopy').textContent = 'Copied!';
+      setTimeout(function () { $('btnCopy').textContent = 'Copy embed code'; }, 1400);
+    });
+  });
+
+  push();
+})();
+</script>
+</body>
+</html>
