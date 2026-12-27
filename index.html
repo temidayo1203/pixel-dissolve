@@ -229,10 +229,11 @@
         <button class="ghost" id="btnCopy">Copy embed code</button>
         <button class="ghost" id="btnHTML">Download HTML</button>
       </div>
+      <div class="row"><label>Video length s</label><input type="number" id="vidSec" class="w2" value="3" min="1" max="60" inputmode="numeric"><button class="ghost" id="btnVideo" style="flex:1;margin-left:6px">● Record video</button></div>
       <div class="checks" style="margin-top:4px">
         <label><input type="checkbox" id="embedChk" checked> embed image in export</label>
       </div>
-      <p class="fineprint">PNG = current frame. HTML/snippet = self-contained page with the same engine; image is inlined as data-URL when “embed” is on, otherwise it references <i>your-image.jpg</i>.</p>
+      <p class="fineprint">PNG = current frame. Video = records the canvas for N seconds (mp4 where supported, else webm); reveal/swirl restart from t=0 — pick a spin + length that completes full turns for a seamless loop. HTML/snippet = self-contained page with the same engine; image is inlined as data-URL when “embed” is on, otherwise it references <i>your-image.jpg</i>.</p>
     </div>
   </aside>
 
@@ -1003,6 +1004,38 @@
     }).catch(function () {
       setStatus('clipboard blocked — use Download HTML instead');
     });
+  });
+
+  /* ---------- video recording ---------- */
+  var rec = null, recChunks = [], recTimer = 0;
+  function pickMime() {
+    if (!window.MediaRecorder) return '';
+    var c = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+    for (var i = 0; i < c.length; i++) if (MediaRecorder.isTypeSupported(c[i])) return c[i];
+    return '';
+  }
+  $('btnVideo').addEventListener('click', function () {
+    if (rec && rec.state === 'recording') { rec.stop(); return; }
+    var mime = pickMime();
+    if (!mime) { setStatus('video recording not supported in this browser'); return; }
+    var secs = Math.max(1, Math.min(60, +$('vidSec').value || 3));
+    recChunks = [];
+    rec = new MediaRecorder(canvas.captureStream(60), { mimeType: mime, videoBitsPerSecond: 9000000 });
+    rec.ondataavailable = function (e) { if (e.data.size) recChunks.push(e.data); };
+    rec.onstop = function () {
+      var ext = mime.indexOf('mp4') >= 0 ? 'mp4' : 'webm';
+      download('pixel-dissolve-' + pd.o.width + 'x' + pd.o.height + '.' + ext,
+        new Blob(recChunks, { type: mime.split(';')[0] }), 'video/' + ext);
+      $('btnVideo').textContent = '● Record video';
+      setStatus('video saved · ' + ext + ' · ' + secs + 's');
+    };
+    if (pd.o.mode === 'reveal') pd.play();
+    if (pd.o.mode === 'swirl') { pd._rotT0 = 0; pd._ensureLoop(); }
+    rec.start(250);
+    $('btnVideo').textContent = '■ Stop';
+    setStatus('recording ' + secs + 's…');
+    clearTimeout(recTimer);
+    recTimer = setTimeout(function () { if (rec && rec.state === 'recording') rec.stop(); }, secs * 1000);
   });
 
   push();
