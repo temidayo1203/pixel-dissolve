@@ -32,6 +32,9 @@
   input[type=number],input[type=text],input[type=url],select{
     font:inherit;font-size:11px;padding:5px 7px;border:1px solid var(--line);background:#fff;color:var(--ink);width:118px}
   input[type=color]{width:34px;height:22px;border:1px solid var(--line);padding:0;background:#fff}
+  .colorset{display:flex;gap:5px;align-items:center}
+  .hex{width:62px!important;font-size:10px!important;padding:4px 6px!important;text-transform:lowercase}
+  .hex.bad{border-color:#d33;outline:1px solid #d33}
   input[type=checkbox]{accent-color:var(--ink)}
   button{font:inherit;font-size:9px;letter-spacing:.12em;text-transform:uppercase;background:var(--ink);color:#fff;border:1px solid var(--ink);padding:7px 10px;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:opacity 120ms}
   button.ghost{background:#fff;color:var(--ink);border-color:var(--line)}
@@ -129,7 +132,9 @@
       <div class="row"><label>Pixel size</label><input type="range" id="pxSize" min="4" max="96" value="24"><span class="val" id="pxSizeV">24</span></div>
       <div class="row"><label>Gap</label><input type="range" id="gap" min="0" max="0.5" step="0.02" value="0"><span class="val" id="gapV">0</span></div>
       <div class="row"><label>Seed</label><input type="number" id="seedIn" class="w2" value="7" min="0" max="99999" inputmode="numeric"><button class="ghost" id="seedDice" style="padding:5px 8px">⚄</button></div>
-      <div class="row"><label>Background</label><input type="color" id="bgColor" value="#f2f2ee"></div>
+      <div class="row"><label>Background</label>
+        <span class="colorset"><input type="text" id="bgHex" class="hex" value="#f2f2ee" spellcheck="false"><input type="color" id="bgColor" value="#f2f2ee"></span>
+      </div>
     </div>
 
     <div class="sect">
@@ -214,7 +219,9 @@
           <label><input type="checkbox" id="imgInvert"> invert image map</label>
         </div>
         <div class="row"><label>Spin rad/s</label><input type="range" id="spSpin" min="-1" max="1" step="0.02" value="0.15"><span class="val" id="spSpinV">0.15</span></div>
-        <div class="row"><label>Dot color</label><input type="color" id="dotColor" value="#19d7e0"></div>
+        <div class="row"><label>Dot color</label>
+          <span class="colorset"><input type="text" id="dotHex" class="hex" value="#19d7e0" spellcheck="false"><input type="color" id="dotColor" value="#19d7e0"></span>
+        </div>
         <div class="row"><label>Dot shape</label>
           <select id="dotShape"><option value="square">square</option><option value="circle">circle</option></select>
         </div>
@@ -934,6 +941,25 @@ var _helper,_helperView,_target,_buffer,_bytes,_maxPos,_ensureSize,ensureSize_fn
   ['inW','inH','fitSel','seedIn','bgColor','eTop','eRight','eBottom','eLeft','dirSel','durIn','easeSel','loopSel','trigSel','hovSel','recoverSel','numChk','densMode','imgInvert','dotColor','dotShape','layoutSel']
     .forEach(function (id) { $(id).addEventListener('input', push); $(id).addEventListener('change', push); });
 
+  function linkHex(hexId, colorId) {
+    var hx = $(hexId), cl = $(colorId);
+    cl.addEventListener('input', function () { hx.value = cl.value; hx.classList.remove('bad'); });
+    hx.addEventListener('input', function () {
+      var v = hx.value.trim().replace(/^#?/, '#');
+      if (/^#[0-9a-fA-F]{3}$/.test(v)) v = '#' + v[1] + v[1] + v[2] + v[2] + v[3] + v[3];
+      if (/^#[0-9a-fA-F]{6}$/.test(v)) {
+        hx.classList.remove('bad');
+        cl.value = v.toLowerCase();
+        push();
+      } else {
+        hx.classList.add('bad');
+      }
+    });
+  }
+  linkHex('bgHex', 'bgColor');
+  linkHex('dotHex', 'dotColor');
+  function syncHex() { $('bgHex').value = $('bgColor').value; $('dotHex').value = $('dotColor').value; }
+
   $('seedDice').addEventListener('click', function () {
     $('seedIn').value = Math.floor(Math.random() * 99999); push();
   });
@@ -972,6 +998,7 @@ var _helper,_helperView,_target,_buffer,_bytes,_maxPos,_ensureSize,ensureSize_fn
       if (labels[map[k]]) $(labels[map[k]]).textContent = fmt(map[k], opts[k]);
     });
     document.querySelector('#modeSeg button[data-mode="' + opts.mode + '"]').click();
+    syncHex();
     push();
   }
   $('prDev').addEventListener('click', function () {
