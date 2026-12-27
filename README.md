@@ -22,6 +22,7 @@ python3 serve.py   # http://localhost:8791
 ## Export
 
 - **PNG** — current frame at full resolution
+- **Download video** — renders the animation offline to `.mp4` at 30 fps via WebCodecs + mp4-muxer (vendored inline). Exact frames, no realtime capture; hover mode exports a synthesized brush sweep. Requires WebCodecs (Chrome, Edge, Safari 16.4+, Firefox 130+).
 - **Copy embed code / Download HTML** — a standalone page with the same `PixelDissolve` engine and your settings baked in. The image is embedded as a data-URL or referenced as `your-image.jpg`.
 
 The engine lives in `<script id="pd-engine">` inside `index.html` and is extracted verbatim at export time.
